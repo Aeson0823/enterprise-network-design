@@ -1,0 +1,91 @@
+! R1 - Internal router
+! Sanitized reference transcription based on the NET2201 assignment.
+! Verify interface names against the supplied Packet Tracer file.
+
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+ip domain-name net2201.local
+
+interface GigabitEthernet0/0/0
+ no shutdown
+exit
+
+interface GigabitEthernet0/0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+exit
+
+interface GigabitEthernet0/0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+exit
+
+interface GigabitEthernet0/0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+exit
+
+interface GigabitEthernet0/0/0.99
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+exit
+
+interface GigabitEthernet0/0/1
+ ip address 192.168.100.1 255.255.255.252
+ no shutdown
+exit
+
+! DHCP exclusions
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp excluded-address 192.168.30.1 192.168.30.10
+ip dhcp excluded-address 192.168.99.1 192.168.99.20
+
+! DHCP pools
+ip dhcp pool STAFF_POOL
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+exit
+
+ip dhcp pool STUDENT_POOL
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 8.8.8.8
+exit
+
+ip dhcp pool GUEST_POOL
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 8.8.8.8
+exit
+
+ip dhcp pool MGMT_POOL
+ network 192.168.99.0 255.255.255.0
+ default-router 192.168.99.1
+ dns-server 8.8.8.8
+exit
+
+! Default route toward simulated ISP router R2
+ip route 0.0.0.0 0.0.0.0 192.168.100.2
+
+! Device hardening and SSH - replace placeholders locally
+enable secret <SET_A_PRIVATE_ENABLE_SECRET>
+service password-encryption
+username admin privilege 15 secret <SET_A_PRIVATE_ADMIN_PASSWORD>
+line console 0
+ password <SET_A_PRIVATE_CONSOLE_PASSWORD>
+ login
+ logging synchronous
+exit
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line vty 0 4
+ transport input ssh
+ login local
+exit
+banner motd #Authorized access only - NET2201 Lab#
+end
+write memory

@@ -1,0 +1,104 @@
+! S1 - Primary access switch / STP root bridge
+! Sanitized reference transcription based on the NET2201 assignment.
+! Port assignments are based on the submitted report; verify against the .pkt file.
+
+enable
+configure terminal
+hostname S1
+no ip domain-lookup
+ip domain-name net2201.local
+
+vlan 10
+ name STAFF
+vlan 20
+ name STUDENT
+vlan 30
+ name GUEST
+vlan 99
+ name MGMT
+vlan 999
+ name BLACKHOLE
+
+interface vlan 99
+ ip address 192.168.99.11 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.99.1
+
+! LACP EtherChannel between S1 and S2
+interface range FastEthernet0/23-24
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ channel-group 1 mode active
+exit
+
+interface Port-channel1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+exit
+
+! Trunk to R1 - Router-on-a-Stick
+interface GigabitEthernet0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport nonegotiate
+exit
+
+! Example user access ports - confirm VLAN/port mapping in Packet Tracer
+interface FastEthernet0/1
+ switchport mode access
+ switchport access vlan 10
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+
+interface FastEthernet0/2
+ switchport mode access
+ switchport access vlan 20
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+
+! Unused ports - verify the actual unused range before applying
+interface range FastEthernet0/3-22
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface GigabitEthernet0/2
+ shutdown
+exit
+
+! S1 is the STP root for the operational VLANs
+spanning-tree mode pvst
+spanning-tree vlan 10,20,30,99 priority 4096
+
+enable secret <SET_A_PRIVATE_ENABLE_SECRET>
+service password-encryption
+username admin privilege 15 secret <SET_A_PRIVATE_ADMIN_PASSWORD>
+line console 0
+ password <SET_A_PRIVATE_CONSOLE_PASSWORD>
+ login
+ logging synchronous
+exit
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line vty 0 15
+ transport input ssh
+ login local
+exit
+banner motd #Authorized access only - NET2201 Lab#
+end
+write memory

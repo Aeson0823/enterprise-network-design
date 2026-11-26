@@ -1,0 +1,85 @@
+! S2 - Secondary access switch
+! Sanitized reference transcription based on the NET2201 assignment.
+! Port assignments are based on the submitted report; verify against the .pkt file.
+
+enable
+configure terminal
+hostname S2
+no ip domain-lookup
+ip domain-name net2201.local
+
+vlan 10
+ name STAFF
+vlan 20
+ name STUDENT
+vlan 30
+ name GUEST
+vlan 99
+ name MGMT
+vlan 999
+ name BLACKHOLE
+
+interface vlan 99
+ ip address 192.168.99.12 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.99.1
+
+! LACP EtherChannel to S1
+interface range FastEthernet0/23-24
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ channel-group 1 mode active
+exit
+
+interface Port-channel1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+exit
+
+! Example access ports - confirm endpoint VLAN mapping in Packet Tracer
+interface FastEthernet0/1
+ switchport mode access
+ switchport access vlan 30
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+
+! Unused ports - verify the actual unused range before applying
+interface range FastEthernet0/3-22
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface GigabitEthernet0/2
+ shutdown
+exit
+
+! S2 has a higher STP priority than S1
+spanning-tree mode pvst
+spanning-tree vlan 10,20,30,99 priority 8192
+
+enable secret <SET_A_PRIVATE_ENABLE_SECRET>
+service password-encryption
+username admin privilege 15 secret <SET_A_PRIVATE_ADMIN_PASSWORD>
+line console 0
+ password <SET_A_PRIVATE_CONSOLE_PASSWORD>
+ login
+ logging synchronous
+exit
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line vty 0 15
+ transport input ssh
+ login local
+exit
+banner motd #Authorized access only - NET2201 Lab#
+end
+write memory

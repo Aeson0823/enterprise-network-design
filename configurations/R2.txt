@@ -1,0 +1,40 @@
+! R2 - Simulated ISP router
+! Sanitized reference transcription based on the NET2201 assignment.
+! Verify interface names against the supplied Packet Tracer file.
+
+enable
+configure terminal
+hostname R2
+no ip domain-lookup
+
+interface GigabitEthernet0/0/1
+ ip address 192.168.100.2 255.255.255.252
+ no shutdown
+exit
+
+interface GigabitEthernet0/0/0
+ ip address 203.0.113.1 255.255.255.0
+ no shutdown
+exit
+
+! Return route to internal VLAN networks via R1
+ip route 192.168.0.0 255.255.0.0 192.168.100.1
+
+enable secret <SET_A_PRIVATE_ENABLE_SECRET>
+service password-encryption
+username admin privilege 15 secret <SET_A_PRIVATE_ADMIN_PASSWORD>
+line console 0
+ password <SET_A_PRIVATE_CONSOLE_PASSWORD>
+ login
+ logging synchronous
+exit
+ip domain-name net2201.local
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line vty 0 4
+ transport input ssh
+ login local
+exit
+banner motd #Authorized access only - NET2201 Lab#
+end
+write memory
